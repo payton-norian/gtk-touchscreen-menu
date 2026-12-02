@@ -41,6 +41,24 @@ class MainMenu(Gtk.Window):
             window {
                 background-color: rgba(0, 0, 0, 0.5);
             }
+            button.app-button {
+                background-image: none;
+                background-color: rgba(45, 45, 45, 0.85);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+                box-shadow: none;
+            }
+
+            button.app-button:hover {
+            background-image: none;
+                background-color: rgba(75, 75, 75, 0.92);
+                border-color: rgba(255, 255, 255, 0.35);
+            }
+
+            button.app-button:active {
+                background-image: none;
+                background-color: rgba(90, 90, 90, 0.65);
+            }
+
             scrolledwindow, viewport {
                 background-color: transparent;
             }
@@ -71,13 +89,41 @@ class MainMenu(Gtk.Window):
         switcher.set_halign(Gtk.Align.START)
         outer.pack_start(switcher, False, False, 0)
 
-        # Добавляем две страницы в стек: "Избранное" (откроется первой) и "Все приложения"
+               # Получаем полный список приложений один раз
+        all_apps = self.get_all_applications()
+
+        # Избранное
         fav_page = self.build_grid_page(self.get_xfce_favorites())
         stack.add_titled(fav_page, "favorites", "Избранное")
 
-        all_page = self.build_grid_page(self.get_all_applications())
+        # Все приложения
+        all_page = self.build_grid_page(all_apps)
         stack.add_titled(all_page, "all", "Все приложения")
 
+        # Категории приложений
+        categories = [
+            ("multimedia", "Мультимедиа", {"AudioVideo", "Audio", "Video"}),
+            ("office", "Офис", {"Office"}),
+            ("graphics", "Графика", {
+                "Graphics",
+                "2DGraphics",
+                "RasterGraphics",
+                "VectorGraphics",
+                "Photography",
+                "Publishing"
+            }),
+        ]
+
+        for page_id, title, category_names in categories:
+            apps = [
+                app for app in all_apps
+                if category_names.intersection(
+                    (app.get_categories() or "").split(";")
+                )
+            ]
+
+            page = self.build_grid_page(apps)
+            stack.add_titled(page, page_id, title)
         outer.pack_start(stack, True, True, 0)
 
         self.show_all()
@@ -186,6 +232,7 @@ class MainMenu(Gtk.Window):
 
     def create_button(self, app):
         button = Gtk.Button()
+        button.get_style_context().add_class("app-button")
         button.set_size_request(200, 100)
         button.set_tooltip_text(app.get_description() or "")
 
